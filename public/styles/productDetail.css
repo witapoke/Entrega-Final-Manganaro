@@ -1,0 +1,113 @@
+.detail-container {
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 32px;
+  background-color: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0 4px 6px -4px rgba(0, 0, 0, 0.05);
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  margin-top: 24px;
+}
+
+.back-link {
+  font-weight: 500;
+  color: #3b82f6;
+  transition: color 0.3s;
+}
+
+.back-link:hover {
+  color: #1d4ed8;
+}
+
+.image-wrapper {
+  background-color: #f3f4f6;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05), 0 1px 4px rgba(0, 0, 0, 0.03);
+}
+
+.product-image {
+  max-height: 320px;
+  width: auto;
+  border-radius: 12px;
+  object-fit: contain;
+}
+
+.placeholder {
+  border: 2px dashed #d1d5db;
+  color: #9ca3af;
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.detail-category {
+  font-weight: 600;
+  background-color: #f3e8ff;
+  color: #9333ea;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  text-transform: uppercase;
+  font-size: 0.875rem;
+}
+
+.detail-title {
+  font-size: 2.25rem;
+  font-weight: 800;
+  color: #111827;
+  margin-top: 12px;
+  margin-bottom: 8px;
+}
+
+.detail-price {
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: #10b981;
+  margin-bottom: 24px;
+}
+
+.stock-status {
+  font-weight: 500;
+}
+
+.stock-status .in-stock {
+  color: #22c55e;
+}
+
+.stock-status .out-of-stock {
+  color: #ef4444;
+}
+
+.add-to-cart-detail-btn {
+  width: 100%;
+  background-color: #4f46e5;
+  color: white;
+  font-size: 1.25rem;
+  padding: 12px;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  transition: background-color 0.3s;
+  font-weight: 600;
+}
+
+.add-to-cart-detail-btn:hover {
+  background-color: #4338ca;
+}
+
+.add-to-cart-detail-btn:disabled {
+  background-color: #9ca3af;
+  cursor: not-allowed;
+  box-shadow: none;
+}

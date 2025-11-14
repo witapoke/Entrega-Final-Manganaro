@@ -1,0 +1,47 @@
+<html lang='es'>
+  <head>
+    <meta charset='UTF-8' />
+    <meta name='viewport' content='width=device-width, initial-scale=1.0' />
+    <title>Productos en Tiempo Real</title>
+  </head>
+  <body>
+
+    <h3>Crear Nuevo Producto</h3>
+    <form id='createProductForm'>
+      <input type='text' id='title' placeholder='Título' required />
+      <input type='text' id='description' placeholder='Descripción' required />
+      <input type='text' id='code' placeholder='Código' required />
+      <input type='number' id='price' placeholder='Precio' required />
+      <input type='number' id='stock' placeholder='Stock' required min='1' />
+      <input type='text' id='category' placeholder='Categoría' required />
+      <button type='submit'>Crear Producto</button>
+    </form>
+
+    <hr />
+
+    <h2>Lista de Productos</h2>
+    <ul id='productsList' style='padding: 10px;'>
+      {{#each products}}
+        <li style='margin: 10px;'>
+          <strong>{{this.title}}</strong>
+          <p style='display: inline; margin-left: 10px'> ${{this.price}}</p>
+          <p>{{this._id}}</p>
+          <hr />
+          <form
+            style='display: inline;'
+            class='deleteForm'
+            productId='{{this._id}}'
+          >
+            <button style='color: red; margin-left: 10px;'>
+              Eliminar
+            </button>
+          </form>
+        </li>
+      {{/each}}
+
+    </ul>
+
+    <script src='/socket.io/socket.io.js'></script>
+    <script src='/client.js'></script>
+  </body>
+</html>

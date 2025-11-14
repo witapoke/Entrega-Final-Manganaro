@@ -1,0 +1,84 @@
+<div class="container-full">
+    <h2 class="page-title">🛒 Tienda de Productos</h2>
+    <p class="status-info">Página actual: {{page}} de {{totalPages}}</p>
+
+   
+    <div class="filter-container">
+        <form action="/views/products" method="GET" class="filter-form">
+            <input type="hidden" name="limit" value="{{currentLimit}}">
+            <input type="hidden" name="page" value="1">
+
+            <select name="sort" class="filter-select">
+                <option value="">Ordenar por Precio</option>
+                <option value="asc" {{#if (eq currentSort "asc")}}selected{{/if}}>Ascendente</option>
+                <option value="desc" {{#if (eq currentSort "desc")}}selected{{/if}}>Descendente</option>
+            </select>
+            
+            <input type="text" name="query" placeholder="Buscar categoría o 'available'" value="{{currentQuery}}" class="filter-input">
+            
+            <button type="submit" class="filter-btn primary-btn">Aplicar Filtros</button>
+            <a href="/views/products" class="filter-btn secondary-btn">Limpiar</a>
+        </form>
+
+    
+        <div class="pagination-navigation">
+            {{#if hasPrevPage}}
+            <a href="{{prevLink}}" class="pagination-link primary">Página Previa</a>
+            {{else}}
+            <button disabled class="pagination-link disabled">Página Previa</button>
+            {{/if}}
+            
+            {{#if hasNextPage}}
+            <a href="{{nextLink}}" class="pagination-link primary">Página Siguiente</a>
+            {{else}}
+            <button disabled class="pagination-link disabled">Página Siguiente</button>
+            {{/if}}
+        </div>
+    </div>
+
+   
+    <div class="products-grid">
+        {{#each payload}}
+        <div class="product-card">
+            <h3 class="product-title">{{this.title}}</h3>
+            <p class="product-category">Categoría: <span>{{this.category}}</span></p>
+            <p class="product-price">${{this.price}}</p>
+            <p class="product-description">{{this.description}}</p>
+            <img class="product-thumbnail" src="{{this.thumbnail}}" alt="">        
+
+            <div class="card-actions">
+                <a href="/views/products/{{this._id}}" class="details-link">Ver Detalles</a>
+                <button onclick="addToCart('{{this._id}}')" class="add-to-cart-btn">
+                    Añadir al Carrito
+                </button>
+            </div>
+        </div>
+        {{/each}}
+    </div>
+</div>
+
+{{!-- <script>
+    // NOTA: En un entorno de producción, este ID debe ser dinámico (sesión de usuario o cookie).
+    const CART_ID = '654a8e2e283f502c382103f5'; 
+
+    async function addToCart(productId) {
+        try {
+            const response = await fetch(`/api/carts/${CART_ID}/product/${productId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                // Usamos alert temporalmente, pero se recomienda un modal personalizado
+                alert(`✅ Producto ${productId} agregado al carrito ${CART_ID}.`);
+            } else {
+                alert(`❌ Error: ${data.message || 'No se pudo agregar al carrito.'}`);
+            }
+        } catch (error) {
+            alert('Error al conectar con el servidor.');
+            console.error(error);
+        }
+    }
+</script> --}}
