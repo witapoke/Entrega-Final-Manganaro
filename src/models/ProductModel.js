@@ -17,5 +17,3 @@ productSchema.plugin(mongoosePaginate)
 const Product = mongoose.model('Product', productSchema)
 
 module.exports = Product
-
-//falta ponerle los required a los campos

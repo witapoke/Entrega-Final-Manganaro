@@ -147,8 +147,4 @@ viewsRouter.get('/carts/:id', async (req, res) => {
   }
 })
 
-// viewsRouter.get('/', (req, res) => {
-//   res.redirect('/views/products')
-// })
-
 module.exports = viewsRouter
