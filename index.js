@@ -8,6 +8,7 @@ const cartRouter = require('./src/router/apiRouter/CartRouter')
 const viewsRouter = require('./src/router/viewsRouter/viewsRouter')
 const path = require('path')
 const ProductManager = require('./src/dao/ProductManager')
+const CartManager = require('./src/dao/CartManager')
 
 const app = express()
 const PORT = 8080
@@ -23,13 +24,17 @@ app.engine(
     allowProtoPropertiesByDefault: true,
     allowProtoMethodsByDefault: true,
     helpers: {
-      // Helper para chequear igualdad (ej: {{#if (eq currentSort "asc")}})
       eq: function (a, b) {
         return a === b
       },
-      // Helper para chequear mayor que (ej: {{#if (gt product.stock 0)}})
       gt: function (a, b) {
         return a > b
+      },
+      multiply: function (a, b) {
+        if (typeof a === 'number' && typeof b === 'number') {
+          return (a * b).toFixed(2)
+        }
+        return 0.0
       }
     }
   })
@@ -47,6 +52,7 @@ app.use((req, res, next) => {
 })
 
 const newProductManager = new ProductManager()
+const newCartManager = new CartManager()
 
 io.on('connection', async (socket) => {
   console.log('cliente ', socket.id, ' conectado')
@@ -54,6 +60,13 @@ io.on('connection', async (socket) => {
   try {
     const products = await newProductManager.getAll()
     socket.emit('productsUpdate', products)
+  } catch (error) {
+    console.error('Error al emitir productos al cliente:', error)
+  }
+
+  try {
+    const carts = await newCartManager.getCarts()
+    socket.emit('cartUpdate', carts)
   } catch (error) {
     console.error('Error al emitir productos al cliente:', error)
   }

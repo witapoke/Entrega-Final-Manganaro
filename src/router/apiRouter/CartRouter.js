@@ -6,9 +6,19 @@ const newCartManager = new CartManager()
 const cartRouter = express.Router()
 
 cartRouter.get('/', async (req, res) => {
-  const carts = await newCartManager.getCarts()
+  try {
+    const carts = await newCartManager.getCarts()
 
-  res.status(200).json({ carts })
+    if (!carts) return res.status(404).json({ message: 'No carts were found' })
+
+    res.status(200).json({ carts })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({
+      message: 'Error del servidor al obtener los carritos',
+      details: error.message
+    })
+  }
 })
 
 cartRouter.post('/', async (req, res) => {
@@ -16,74 +26,94 @@ cartRouter.post('/', async (req, res) => {
 
   try {
     const newCart = new Cart(products)
-
     const savedCart = await newCart.save()
 
     res.status(201).json({
       message: 'Carrito creado con éxito',
-      cartId: savedCart._id,
       cart: savedCart
     })
   } catch (error) {
-    res.status(500).json({ error: error.message })
+    console.error(error)
+    res.status(500).json({
+      message: 'Error del servidor al crear un nuevo carrito',
+      details: error.message
+    })
   }
 })
 
-cartRouter.get('/:id', async (req, res) => {
+cartRouter.get('/:cid', async (req, res) => {
+  const { cid } = req.params
   try {
-    const cartId = req.params.id
-    const foundCart = await newCartManager.getCartProducts(cartId)
+    const foundCart = await newCartManager.getCartById(cid)
 
     if (!foundCart) {
-      return res.status(404).json({ error: 'Carrito no encontrado' })
-    }
-
-    res.json(foundCart)
-  } catch (error) {
-    res
-      .status(500)
-      .json({ error: 'Error al obtener el carrito', details: error.message })
-  }
-})
-
-cartRouter.delete('/:id', async (req, res) => {
-  const { id } = req.params
-
-  const cartToDelete = await newCartManager.deleteCartProducts(id)
-
-  if (!cartToDelete)
-    return res.status(404).json({ message: 'Cart not found to be deleted' })
-
-  return res.json(cartToDelete)
-})
-
-cartRouter.put('/:id', async (req, res) => {
-  const { id } = req.params
-  const newProducts = req.body
-
-  if (!Array.isArray(newProducts)) {
-    return res.status(400).json({ message: 'newProducts must be an array' })
-  }
-
-  try {
-    const foundCart = await newCartManager.updateCart(id, newProducts)
-
-    if (!foundCart) {
-      return res.status(404).json({ message: 'Cart not found' })
+      return res.status(404).json({ message: 'Carrito no encontrado' })
     }
 
     res.json(foundCart)
   } catch (error) {
     console.error(error)
     res.status(500).json({
-      message: 'Error interno del servidor al actualizar el carrito',
+      message: 'Error del servidor al obtener el carrito',
       details: error.message
     })
   }
 })
 
-cartRouter.put('/:id/product/:pid', async (req, res) => {
-  const { id, pid } = req.params
+cartRouter.delete('/:cid', async (req, res) => {
+  const { cid } = req.params
+
+  try {
+    const cartToDelete = await newCartManager.deleteAllProductsFromCart(cid)
+
+    if (!cartToDelete)
+      return res.status(404).json({ message: 'Carrito no encontrado' })
+
+    const carts = await newCartManager.getCarts()
+    req.io.emit('cartUpdate', carts)
+
+    res.status(200).json({
+      message: 'Carrito eliminado exitosamente.',
+      data: cartToDelete
+    })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({
+      message: 'Error del servidor al eliminar el carrito',
+      details: error.message
+    })
+  }
+})
+
+cartRouter.put('/:cid', async (req, res) => {
+  const { cid } = req.params
+  const newProducts = req.body
+
+  if (!Array.isArray(newProducts)) {
+    return res.status(400).json({
+      message: 'Los nuevos productos deben ser un array para poder ser enviados'
+    })
+  }
+
+  try {
+    const foundCart = await newCartManager.updateEntireCart(cid, newProducts)
+
+    if (!foundCart) {
+      return res.status(404).json({ message: 'Carrito no encontrado' })
+    }
+
+    res.json(foundCart)
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({
+      message: 'Error  del servidor al actualizar el carrito',
+      details: error.message
+    })
+  }
+})
+
+cartRouter.put('/:cid/product/:pid', async (req, res) => {
+  const { cid, pid } = req.params
   const { newQty } = req.body
 
   const parsedQty = parseInt(newQty)
@@ -91,46 +121,82 @@ cartRouter.put('/:id/product/:pid', async (req, res) => {
   if (isNaN(parsedQty) || parsedQty === undefined) {
     return res.status(400).json({
       message:
-        'New quantity debe ser un número válido en el cuerpo de la solicitud.'
+        'La nueva cantidad establecida para el producto determinado debe ser un número válido en el cuerpo de la solicitud.'
     })
   }
 
   try {
-    const foundCart = await newCartManager.updateProductFromSelectedCart(
-      id,
+    const foundCart = await newCartManager.updateProductQtyFromSelectedCart(
+      cid,
       pid,
       parsedQty
     )
 
-    if (!foundCart) return res.status(404).json({ message: 'Cart not found' })
+    if (!foundCart)
+      return res.status(404).json({ message: 'Carrito no encontrado' })
 
     return res.json(foundCart)
   } catch (error) {
     console.error(error)
-    return res
-      .status(500)
-      .json({ message: 'Error interno del servidor', details: error.message })
+    return res.status(500).json({
+      message:
+        'Error del servidor al actualizar la cantidad deseada del producto',
+      details: error.message
+    })
   }
 })
 
-cartRouter.post('/:id/product/:pid', async (req, res) => {
-  const { id, pid } = req.params
+cartRouter.post('/:cid/product/:pid', async (req, res) => {
+  const { cid, pid } = req.params
 
-  const foundCart = await newCartManager.addProductToSelectedCart(id, pid)
+  try {
+    const foundCart = await newCartManager.addProductToSelectedCart(cid, pid)
 
-  if (!foundCart) return res.status(404).json({ message: 'Cart not found' })
+    if (!foundCart)
+      return res.status(404).json({ message: 'Carrito no encontrado' })
 
-  res.json(foundCart)
+    const carts = await newCartManager.getCarts()
+    req.io.emit('cartUpdate', carts)
+
+    res.status(200).json({
+      message: 'Producto añadido al carrito exitosamente.',
+      data: foundCart
+    })
+  } catch (error) {
+    console.error(error)
+    return res.status(500).json({
+      message: 'Error del servidor al añadir el producto al carrito',
+      details: error.message
+    })
+  }
 })
 
-cartRouter.delete('/:id/product/:pid', async (req, res) => {
-  const { id, pid } = req.params
+cartRouter.delete('/:cid/product/:pid', async (req, res) => {
+  const { cid, pid } = req.params
 
-  const foundCart = await newCartManager.deleteProductFromSelectedCart(id, pid)
+  try {
+    const foundCart = await newCartManager.deleteProductFromSelectedCart(
+      cid,
+      pid
+    )
 
-  if (!foundCart) return res.status(404).json({ message: 'Cart not found' })
+    if (!foundCart)
+      return res.status(404).json({ message: 'Carrito no encontrado' })
 
-  res.json(foundCart)
+    const carts = await newCartManager.getCarts()
+    req.io.emit('cartUpdate', carts)
+
+    res.status(200).json({
+      message: 'Producto eliminado exitosamente.',
+      data: foundCart
+    })
+  } catch (error) {
+    console.error(error)
+    return res.status(500).json({
+      message: 'Error del servidor al eliminar el producto del carrito',
+      details: error.message
+    })
+  }
 })
 
 module.exports = cartRouter

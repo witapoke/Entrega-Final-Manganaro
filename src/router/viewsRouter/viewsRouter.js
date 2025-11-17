@@ -9,7 +9,7 @@ const newProductManager = new ProductManager()
 const newCartManager = new CartManager()
 
 const createPaginationLink = (req, page, limit, sort, query) => {
-  if (!page) return console.log('no hya page nigger')
+  if (!page) return
 
   const fullPath = `${req.baseUrl}${req.path}`
   const baseUrl = `${req.protocol}://${req.get('host')}${fullPath}`
@@ -130,6 +130,7 @@ viewsRouter.get('/carts/:id', async (req, res) => {
 
   try {
     const cart = await newCartManager.getCartById(id)
+
     if (!cart) {
       return res
         .status(404)

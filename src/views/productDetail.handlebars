@@ -2,14 +2,10 @@
     <a href="/views/products" class="back-link">← Volver a la Lista de Productos</a>
     
     <div class="detail-grid">
-        <!-- Contenedor de Imagen -->
         <div class="image-wrapper">
-            
-                <img src="{{product.thumbnail}}" alt="{{product.title}}" class="product-image">
-            
+                <img src="{{product.thumbnails.[0]}}" alt="{{product.title}}" class="product-image">
         </div>
 
-        <!-- Detalles del Producto -->
         <div class="detail-info">
             <span class="detail-category">{{product.category}}</span>
             <h1 class="detail-title">{{product.title}}</h1>
@@ -37,28 +33,5 @@
     </div>
 </div>
 
-{{!-- <script>
-    // NOTA: En un entorno de producción, este ID debe ser dinámico (sesión de usuario o cookie).
-    const CART_ID = '654a8e2e283f502c382103f5'; 
-
-    async function addToCartDetail(productId) {
-        try {
-            const response = await fetch(`/api/carts/${CART_ID}/product/${productId}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-            });
-
-            const data = await response.json();
-
-            if (data.status === 'success') {
-                 // Usamos alert temporalmente, pero se recomienda un modal personalizado
-                alert(`✅ Producto ${productId} agregado al carrito ${CART_ID}.`);
-            } else {
-                alert(`❌ Error: ${data.message || 'No se pudo agregar al carrito.'}`);
-            }
-        } catch (error) {
-            alert('Error al conectar con el servidor.');
-            console.error(error);
-        }
-    }
-</script> --}}
+<script src='/socket.io/socket.io.js'></script>
+<script src="/js/productDetail.js"></script>

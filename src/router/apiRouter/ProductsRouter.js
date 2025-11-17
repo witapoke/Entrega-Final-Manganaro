@@ -1,9 +1,23 @@
 const express = require('express')
 const Product = require('../../models/ProductModel.js')
 const ProductManager = require('../../dao/ProductManager.js')
+const multer = require('multer')
+const path = require('path')
+const fs = require('fs')
 
 const newProductManager = new ProductManager()
 const productsRouter = express.Router()
+
+const storageConfig = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, path.resolve('public/uploads'))
+  },
+  filename: (req, file, cb) => {
+    cb(null, Date.now() + path.extname(file.originalname))
+  }
+})
+
+const upload = multer({ storage: storageConfig })
 
 const createPaginationLink = (req, page, limit, sort, query) => {
   if (!page) return null
@@ -89,112 +103,141 @@ productsRouter.get('/', async (req, res) => {
 
     res.json(response)
   } catch (error) {
-    console.error('Error al obtener productos:', error)
+    console.error(error)
     return res.status(500).json({
-      status: 'error',
-      payload: 'Error interno del servidor.',
-      error: error.message
+      message: 'Error del servidor al obtener los productos',
+      details: error.message
     })
   }
 })
 
-productsRouter.post('/', async (req, res) => {
+productsRouter.post('/', upload.single('thumbnail'), async (req, res) => {
   const productData = req.body
+  const imageFile = req.file
   const products = await newProductManager.getAll()
 
-  // const schema = {
-  //   title: { type: 'string', required: true },
-  //   description: { type: 'string', required: true },
-  //   code: { type: 'string', required: true },
-  //   price: { type: 'number', required: true },
-  //   status: { type: 'boolean', required: true },
-  //   stock: { type: 'number', required: true },
-  //   category: { type: 'string', required: true },
-  //   thumbnail: { type: 'string', required: true }
-  // }
+  const cleanFile = () => {
+    if (imageFile) {
+      try {
+        fs.unlinkSync(imageFile.path)
+      } catch (error) {
+        console.error(error)
+      }
+    }
+  }
 
   try {
-    // for (const field in schema) {
-    //   const { type, required } = schema[field]
-    //   const value = productData[field]
+    if (
+      !productData.title ||
+      !productData.description ||
+      !productData.code ||
+      !productData.price ||
+      !productData.stock ||
+      !productData.category
+    ) {
+      cleanFile()
+      return res
+        .status(400)
+        .json({ status: 'error', message: 'Faltan campos obligatorios.' })
+    }
 
-    //   if (required && value === undefined)
-    //     throw new Error(`El campo '${field}' es obligatorio.`)
+    if (!imageFile) {
+      return res.status(400).json({
+        message: 'El campo "thumbnail" (imagen) es obligatorio.'
+      })
+    }
 
-    //   let isValidField = true
+    const newProduct = {
+      title: productData.title,
+      description: productData.description,
+      code: Number(productData.code),
+      price: Number(productData.price),
+      stock: Number(productData.stock),
+      category: productData.category,
+      thumbnails: [`/uploads/${imageFile.filename}`]
+    }
 
-    //   if (type === 'array') {
-    //     isValidField = Array.isArray(value)
-    //   } else if (typeof value !== type) {
-    //     isValidField = false
-    //   }
+    const products = await newProductManager.getAll()
+    const codeExists = products.find((p) => p.code === newProduct.code)
+    if (codeExists) {
+      cleanFile()
+      return res.status(400).json({
+        message: 'El código ya está en uso, prueba con otro'
+      })
+    }
 
-    //   if (isValidField === false)
-    //     throw new Error(`El campo '${field}' debe ser de tipo ${type}.`)
-    // }
-
-    // const codeExists = products.find((p) => p.code === productData.code)
-
-    // if (codeExists) throw new Error('Code already in use, try another one')
-
-    const newProduct = await newProductManager.addProducts(productData)
+    const savedProduct = await newProductManager.addProducts(newProduct)
 
     const updatedProducts = await newProductManager.getAll()
-
     req.io.emit('productsUpdate', updatedProducts)
 
     res.status(201).json({
       message: 'Producto agregado exitosamente.',
-      data: newProduct
+      data: savedProduct
     })
   } catch (error) {
-    res.status(400).json({ status: 'error', message: error.message })
+    cleanFile()
+    console.error(error)
+    res.status(500).json({
+      message: 'Error del servidor al crear el producto'
+    })
   }
 })
 
-productsRouter.get('/:id', async (req, res) => {
-  const { id } = req.params
-  const foundProduct = await newProductManager.getProductById(id)
-  if (foundProduct) {
-    res
-      .status(200)
-      .json({ message: 'Producto encontrado con exito', data: foundProduct })
-  } else {
-    res.status(404).json({ message: 'Producto no encontrado' })
+productsRouter.get('/:pid', async (req, res) => {
+  const { pid } = req.params
+  try {
+    const foundProduct = await newProductManager.getProductById(pid)
+    if (!foundProduct)
+      res.status(404).json({ message: 'Producto no encontrado' })
+
+    res.json(foundProduct)
+  } catch (error) {
+    console.error(error)
+    res.status(400).json({
+      message: 'Error del servidor al obtener el producto requerido',
+      details: error.message
+    })
   }
 })
 
-productsRouter.delete('/:id', async (req, res) => {
-  const { id } = req.params
-  const productToDelete = await newProductManager.deleteProduct(id)
-  if (productToDelete) {
+productsRouter.delete('/:pid', async (req, res) => {
+  const { pid } = req.params
+
+  try {
+    const productToDelete = await newProductManager.deleteProduct(pid)
+    if (!productToDelete)
+      return res.status(404).json({ message: 'Producto no encontrado' })
+
     const updatedProducts = await newProductManager.getAll()
 
     req.io.emit('productsUpdate', updatedProducts)
 
     res.status(200).json({ message: 'Producto eliminado con exito' })
-  } else {
-    res.status(404).json({
-      message: 'El producto no pudo ser eliminado ya que no lo encontramos'
+  } catch (error) {
+    console.error(error)
+    res.status(400).json({
+      message: 'Error del servidor al obtener el producto requerido',
+      details: error.message
     })
   }
 })
 
-productsRouter.put('/:id', async (req, res) => {
-  const { id } = req.params
+productsRouter.put('/:pid', async (req, res) => {
+  const { pid } = req.params
 
   const updateData = req.body
 
   try {
     const productToUpdate = await newProductManager.updateProductById(
-      id,
+      pid,
       updateData,
       {
         new: true
       }
     )
     if (!productToUpdate)
-      return res.status(404).json({ message: 'Product not found' })
+      return res.status(404).json({ message: 'Producto no encontrado' })
 
     const updatedProducts = await newProductManager.getAll()
     req.io.emit('productsUpdate', updatedProducts)
@@ -202,7 +245,7 @@ productsRouter.put('/:id', async (req, res) => {
     res.status(200).json({ data: productToUpdate })
   } catch (error) {
     console.error(error)
-    res.status(400).json({
+    res.status(500).json({
       error: 'Error al actualizar el producto',
       message: error
     })

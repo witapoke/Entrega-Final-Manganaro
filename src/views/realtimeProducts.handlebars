@@ -7,14 +7,60 @@
   <body>
 
     <h3>Crear Nuevo Producto</h3>
-    <form id='createProductForm'>
-      <input type='text' id='title' placeholder='Título' required />
-      <input type='text' id='description' placeholder='Descripción' required />
-      <input type='text' id='code' placeholder='Código' required />
-      <input type='number' id='price' placeholder='Precio' required />
-      <input type='number' id='stock' placeholder='Stock' required min='1' />
-      <input type='text' id='category' placeholder='Categoría' required />
+
+    <form id='createProductForm' enctype='multipart/form-data'>
+      <input
+        type='text'
+        id='title'
+        name='title'
+        placeholder='Título'
+        required
+      />
+      <input
+        type='text'
+        id='description'
+        name='description'
+        placeholder='Descripción'
+        required
+      />
+      <input
+        type='number'
+        id='code'
+        name='code'
+        placeholder='Código'
+        required
+      />
+      <input
+        type='number'
+        id='price'
+        name='price'
+        placeholder='Precio'
+        required
+      />
+      <input
+        type='number'
+        id='stock'
+        name='stock'
+        placeholder='Stock'
+        required
+        min='1'
+      />
+      <input
+        type='text'
+        id='category'
+        name='category'
+        placeholder='Categoría'
+        required
+      />
+      <input
+        type='file'
+        id='thumbnail'
+        name='thumbnail'
+        required
+        placeholder='Imagen'
+      />
       <button type='submit'>Crear Producto</button>
+
     </form>
 
     <hr />
@@ -26,6 +72,11 @@
           <strong>{{this.title}}</strong>
           <p style='display: inline; margin-left: 10px'> ${{this.price}}</p>
           <p>{{this._id}}</p>
+          <img
+            src='{{this.thumbnails.[0]}}'
+            alt='{{this.title}}'
+            style='max-width: 100px; max-height: 100px; margin-top: 5px; display: block;'
+          />
           <hr />
           <form
             style='display: inline;'
@@ -42,6 +93,6 @@
     </ul>
 
     <script src='/socket.io/socket.io.js'></script>
-    <script src='/client.js'></script>
+    <script src='/js/client.js'></script>
   </body>
 </html>

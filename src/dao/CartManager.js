@@ -30,7 +30,7 @@ class CartManager {
   async addProductToSelectedCart(cartId, productId) {
     const cartSelected = await this.model.findById(cartId)
 
-    const productInCart = cartSelected.products.findIndex(
+    const productInCart = cartSelected.products?.findIndex(
       (p) => p.productInfo.toString() === productId.toString()
     )
 
@@ -69,7 +69,7 @@ class CartManager {
     return savedCart
   }
 
-  async updateProductFromSelectedCart(cartId, productId, newQty) {
+  async updateProductQtyFromSelectedCart(cartId, productId, newQty) {
     const selectedCart = await this.model.findById(cartId)
 
     if (!selectedCart) return null
@@ -89,7 +89,7 @@ class CartManager {
     return selectedCart
   }
 
-  async updateCart(id, newProducts) {
+  async updateEntireCart(id, newProducts) {
     const cartToUpdate = await this.model
       .findByIdAndUpdate(
         id,
@@ -103,7 +103,7 @@ class CartManager {
     return cartToUpdate
   }
 
-  async deleteCartProducts(id) {
+  async deleteAllProductsFromCart(id) {
     const cartToDelete = await this.model
       .findByIdAndUpdate(
         id,

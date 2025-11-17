@@ -1,0 +1,42 @@
+<div class="cart-container">
+    <a href="/views/products" class="back-link">← Volver a la Tienda</a>
+    
+    <h1 class="cart-title">🛒 Contenido del Carrito</h1>
+    <p class="cart-id-info">ID del Carrito: <span>{{cartId}}</span></p>
+
+  {{#if (gt products.length "0")}}
+        <div class="product-list" id="products-list">
+            {{#each products}}
+            <div class="product-item-card">
+                <div class="product-details">
+                    <h2>{{this.productInfo.title}}</h2>
+                    <p class="product-meta">Categoría: {{this.productInfo.category}} | Precio: ${{this.productInfo.price}}</p>
+                    <p class="product-total">Total por artículo: ${{multiply this.productInfo.price this.quantity}}</p>
+                </div>
+                
+                <div class="product-actions">
+                    <span class="product-quantity">Cantidad: {{this.quantity}}</span>
+                    <button onclick="deleteProduct('{{../cartId}}', '{{this.productInfo._id}}')" 
+                            class="delete-product-btn">
+                        Eliminar Uno
+                    </button>
+                </div>
+            </div>
+            {{/each}}
+        </div>
+
+        <button onclick="deleteAllProducts('{{cartId}}')" 
+                class="delete-all-btn">
+            Vaciar Carrito
+        </button>
+
+    {{else}}
+        <div class="empty-cart-message">
+            <p>Este carrito está vacío.</p>
+            <a href="/views/products">Ir a comprar</a>
+        </div>
+    {{/if}}
+</div>
+
+<script src='/socket.io/socket.io.js'></script>
+<script src="/js/cartDetail.js"></script>

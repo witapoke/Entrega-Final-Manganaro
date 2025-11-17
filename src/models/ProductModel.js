@@ -9,7 +9,7 @@ const productSchema = new mongoose.Schema({
   stock: { type: Number, default: 0 },
   status: { type: Boolean, default: true },
   code: { type: Number },
-  thumbnail: { type: String, default: null }
+  thumbnails: []
 })
 
 productSchema.plugin(mongoosePaginate)
